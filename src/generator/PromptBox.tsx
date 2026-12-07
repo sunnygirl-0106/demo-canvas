@@ -96,7 +96,12 @@ export default function PromptBox({ doc, ver, onDoc, renderSeg, placeholder, mat
     const end = now[now.length - 1]
     const head = !end || (end.t === 'text' && end.v.endsWith('\n'))
     const used = head || !tail ? 0 : tail.right - box.getBoundingClientRect().left
-    box.toggleAttribute('data-ph-off', mea.offsetWidth > box.clientWidth - used)
+    // 句尾还落在右上角那块让位（.prompt-float）旁边的话，这一行右边少了那么一截
+    const float = box.previousElementSibling as HTMLElement | null
+    const fr = float?.offsetWidth ? float.getBoundingClientRect() : null
+    const top = tail && !head ? tail.top : box.getBoundingClientRect().top
+    const cut = fr && top < fr.bottom ? fr.width : 0
+    box.toggleAttribute('data-ph-off', mea.offsetWidth > box.clientWidth - cut - used)
   }
   // 每次重渲染都量一遍：句子、占位文案、框的宽度，哪一样变了都可能换一个答案
   useLayoutEffect(() => { fit() })
@@ -176,6 +181,8 @@ export default function PromptBox({ doc, ver, onDoc, renderSeg, placeholder, mat
 
   return <div className={'prompt-editor nodrag nowheel' + (big ? ' big' : '')} ref={wrap}>
     <div className="prompt-field" onPointerDown={(e) => { if (e.target === e.currentTarget) ed.current?.focus() }}>
+      {/* 右上角浮着一簇按钮的时候（文生视频、没连参考图的图片面板），头几行在这里让开它；平时不占地方 */}
+      <i className="prompt-float" aria-hidden />
       <div key={ver} ref={ed} className="prompt-input" contentEditable suppressContentEditableWarning
         role="textbox" aria-multiline aria-label="修改或生成要求"
         // 起过头的句子后面接占位文案，中间空一格；空句子则顶格，占位文案就落在光标那一点上

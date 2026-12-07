@@ -2,15 +2,18 @@ import { useEffect, useRef, useState } from 'react'
 import { DUR_READING, fmt, isRef, matBlockedReason, type Mat, type MatGet } from './materialLayout'
 import { useCanvas } from '../store/canvas'
 import { useGenerator, type GenState } from '../store/generator'
-import { IcPlay, IcSwap } from '../ui/icons'
+import { IcClose, IcPlay, IcSwap } from '../ui/icons'
 import MediaPreview from './MediaPreview'
 import { shotBox, useAspect } from './hoverShot'
 import Overlay from './Overlay'
 import { useMarkShots, type MarkShot } from './markShot'
 import { timecode } from './marks'
 type Size = 'frame' | 'source' | 'reference'
-/** why 非空 = 这个素材本次用不上：缩略图置灰，悬浮卡里把原因原样说出来。 */
-function MaterialTile({ mat, role, size, mark, why }: { mat: Mat; role: string; size: Size; mark?: string; why?: string }) {
+/**
+ * why 非空 = 这个素材本次用不上：缩略图置灰，悬浮卡里把原因原样说出来。
+ * onRemove：悬浮时右上角那枚小叉 —— 素材是连线带进来的，删它就是剪掉那条线（⌘Z 能接回来）。
+ */
+function MaterialTile({ mat, role, size, mark, why, onRemove }: { mat: Mat; role: string; size: Size; mark?: string; why?: string; onRemove?: () => void }) {
   const ref = useRef<HTMLButtonElement>(null)
   const openTimer = useRef<ReturnType<typeof setTimeout>>()
   const closeTimer = useRef<ReturnType<typeof setTimeout>>()
@@ -24,14 +27,19 @@ function MaterialTile({ mat, role, size, mark, why }: { mat: Mat; role: string; 
   const dur = mat.kind === 'video' ? (mat.dur != null ? fmt(mat.dur) : DUR_READING) : ''
   const info = `${role} · ${mat.name}${dur ? ' · ' + dur : ''}${why ? ' · ' + why : ''}`
   return <div className={`material-wrap ${size}`} onMouseEnter={enter} onMouseLeave={leave} onFocus={enter} onBlur={leave}>
-    <button ref={ref} className={`material-tile${lit ? ' lit' : ''}${why ? ' off' : ''}`} aria-label={info} onClick={showPreview}>
+    <button ref={ref} className={`material-tile${lit ? ' lit' : ''}${why ? ' off' : ''}`} aria-label={info} onClick={showPreview} onMouseEnter={enter}>
       {mat.thumb && <img src={mat.thumb} alt="" />}
       {/* 方块上只留两样：视频一个居中的播放三角，首尾帧一个角标。时长是文字，不该压在画面上 —— 交给读屏和参数栏 */}
       {mat.kind === 'video' && <span className="material-play" aria-hidden><IcPlay size={13} /></span>}
       {mark && <span className="material-mark">{mark}</span>}
     </button>
+    {/* 手放到叉上就是要删，不是要看：大图收起来，免得压在叉头上；挪回方块上再照常弹出 */}
+    {onRemove && <button className="material-del" aria-label={`移除${role} ${mat.name}`}
+      onMouseEnter={() => { clearTimeout(openTimer.current); setHover(false) }}
+      onClick={(e) => { e.stopPropagation(); clearTimeout(openTimer.current); setHover(false); onRemove() }}>
+      <IcClose size={10} sw={2.4} /></button>}
     {/* 悬浮放大就是那张画面本身：按真实比例铺开，没有卡片外框 —— 名字和原因写在画面自己的暗角上 */}
-    {hover && !preview && <Overlay passive center label={info} anchor={ref} className="shot-pop" onClose={() => setHover(false)} onMouseEnter={() => { clearTimeout(closeTimer.current); useCanvas.getState().setHoverMat(mat.id) }} onMouseLeave={leave}>
+    {hover && !preview && <Overlay passive center label={info} anchor={ref} className="shot-pop material-pop" onClose={() => setHover(false)} onMouseEnter={() => { clearTimeout(closeTimer.current); useCanvas.getState().setHoverMat(mat.id) }} onMouseLeave={leave}>
       <button className={`material-card-shot ${mat.kind}`} style={shotBox(ratio)} onClick={showPreview} aria-label={`放大查看 ${mat.name}`}>
         {mat.thumb && <img src={mat.thumb} alt="" />}
         {/* 视频才有这一枚：正中一个三角就是「按这儿开始放」。
@@ -71,15 +79,36 @@ function ShotTile({ shot, name }: { shot: MarkShot; name?: string }) {
   return <MaterialTile size="reference" role="标记参考图"
     mat={{ id: `mark-shot:${shot.key}`, name: `${name ? `${name} ` : ''}${timecode(shot.t)} 标记`, kind: 'image', src: shot.url, thumb: shot.url, grad: '' }} />
 }
+/** 剪掉「这个素材 → 本节点」的那条线；素材退出本次输入由各自的面板跟着重算 */
+function cut(id: string, nodeId: string) {
+  const { edges, disconnect } = useCanvas.getState()
+  const edge = edges.find((e) => e.source === id && e.target === nodeId)
+  if (edge) disconnect(edge.id)
+}
+/**
+ * 图片节点的参考图：上游连进来的图片原样排一排，和视频面板「参考素材」那一栏同一种方块。
+ * 没有模式、没有槽位，连了就在，剪掉线就走 —— 所以这里不经过 generator 的落位，直接读连线。
+ * 一张都没连时整行不出现：参考图是选填的，空着的坑只会让人以为非填不可。
+ */
+export function ImageRefRow({ nodeId, mats }: { nodeId: string; mats: Mat[] }) {
+  if (!mats.length) return null
+  return <div className="material-row nodrag nowheel">
+    <div className="reference-materials">
+      {mats.map((m) => <MaterialTile key={m.id} mat={m} role="参考图" size="reference" onRemove={() => cut(m.id, nodeId)} />)}
+    </div>
+  </div>
+}
 export default function MaterialRow({ nodeId, gen, get }: { nodeId: string; gen: GenState; get: MatGet }) {
   // 参考图完全由句子里还留着的那几处标记决定：删掉一枚标签，右边那张图跟着消失
   const edited = gen.mode === 'edit' && gen.slotEdit ? get(gen.slotEdit) : null
   const shots = useMarkShots(edited?.src, edited ? gen.marks : [])
   if (gen.mode === 'text') return null
+  // 素材退出本次输入由 App 的 syncConn 跟着落位
+  const remove = (id: string) => cut(id, nodeId)
   const tile = (id: string, role: string, size: Size, mark?: string) => {
     const mat = get(id)
     return mat ? <MaterialTile key={mat.id} mat={mat} role={role} size={size} mark={mark}
-      why={matBlockedReason(mat, gen.model) || undefined} /> : null
+      why={matBlockedReason(mat, gen.model) || undefined} onRemove={() => remove(id)} /> : null
   }
   const hasSource = gen.mode === 'edit' || gen.mode === 'extend'
   /**

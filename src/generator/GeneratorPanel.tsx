@@ -35,8 +35,10 @@ export default function GeneratorPanel({ visible, children }: { visible: boolean
     const el = ref.current; const point = anchor.current
     if (!el || !point) return
     const a = point.getBoundingClientRect(); const r = el.getBoundingClientRect()
-    el.style.left = `${Math.max(EDGE, Math.min(a.left - r.width / 2, window.innerWidth - r.width - EDGE))}px`
-    el.style.top = `${a.top}px`
+    // 面板挂着 zoom（见 .gp）：left/top 写进去会再被乘一遍，量出来的是屏幕坐标，落位前除回去
+    const z = Number(getComputedStyle(el).zoom) || 1
+    el.style.left = `${Math.max(EDGE, Math.min(a.left - r.width / 2, window.innerWidth - r.width - EDGE)) / z}px`
+    el.style.top = `${a.top / z}px`
   }, [])
 
   /**

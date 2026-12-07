@@ -696,14 +696,20 @@ button:disabled{opacity:.4;cursor:not-allowed}
  * 这块板才像是被上方的光照着，而不是自己在发光。色相仍走项目这套偏青的中性灰 ——
  * 工具栏那份是照设计稿的偏蓝值来的，两者本来就有一点色差，不必把面板也拽过去。
  */
-.gp{width:min(840px,calc(100vw - 24px));max-height:calc(100dvh - 180px);overflow:auto;scrollbar-width:thin;
-  border:1.2px solid transparent;border-radius:var(--r-panel);padding:13px 22px 16px;
+.gp{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 180px);overflow:auto;scrollbar-width:thin;
+  border:1.2px solid transparent;border-radius:var(--r-panel);padding:8px 22px 16px;
   background:linear-gradient(#1a1d1d,#121414) padding-box,
     linear-gradient(177deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.075) 9%,
       rgba(255,255,255,.055) 72%,rgba(255,255,255,.17) 100%) border-box;
   position:relative;display:flex;flex-direction:column;cursor:default;
   box-shadow:0 40px 90px -36px rgba(0,0,0,.92),inset 0 -1px 0 rgba(0,0,0,.35);
   animation:gp-pop .24s var(--ease-soft) both}
+/*
+ * 整块面板等比缩一档：字、缩略图、间距、圆角一起缩，里头的排版按 720 的宽度走（不串行），
+ * 屏幕上实际约 635px 宽。面板是 fixed 定位，left/top 也会被 zoom 乘上 ——
+ * GeneratorPanel 的 place() 落位时除掉这一层。
+ */
+.gp{zoom:.88}
 
 /* ── 模式 tab：一排玻璃球，静止收成当前那一颗，光标底下那颗鼓起来 ── */
 /*
@@ -713,7 +719,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
  * 换个 Tab 上下沿都不动。
  */
 /* 素材行那一行有多高。提到面板上，是因为文生视频里这段高度要由提示词接着占住（见 .prompt-editor） */
-.gp{--mrow:calc(var(--tile) + 13px)}
+.gp{--tile:38px;--mrow:calc(var(--tile) + 13px)}
 .gp-tabrow{display:flex;align-items:flex-end;gap:14px}
 /*
  * 这一行替素材留的位置，只在真有素材行的时候留（MaterialRow 在文生视频里直接返回 null）。
@@ -725,15 +731,14 @@ button:disabled{opacity:.4;cursor:not-allowed}
 /*
  * 文生视频连素材行都没有，这一行左边整条是空的：让它整条浮到面板右上角，不再占一行的高 ——
  * 提示词跟着上来，面板顶上没有一条谁也不用的带子。
- * 提示词右边让出整簇的宽度（球 + 名字 + 细线 + 撑大键，172px），字不会钻到它们底下。
- * 让的是整块可编辑区而不只是头两行：只缩头两行得在 contentEditable 里塞一个浮动占位，
- * 那东西会被打字、粘贴、退格各自碰一遍 —— 为省掉三行以下的一点留白，不值当。
- * top 钉在「有素材行」那一档量出来的同一个位置上（面板 13px 的内边距 +
+ * 提示词只有头两行让出整簇的宽度（球 + 名字 + 细线 + 撑大键，172px），字不会钻到它们底下；
+ * 让位是可编辑区外面的一块浮动占位（.prompt-float），不在 contentEditable 里，打字、粘贴、退格都碰不到它。
+ * top 钉在「有素材行」那一档量出来的同一个位置上（面板 8px 的内边距 +
  * 那一行 59px 里 48px 高的球行底对齐剩下的 11px）：换模式时素材行有没有，
  * 这颗球都落在同一个点上 —— 它是面板顶上唯一从头留到尾的东西，
  * 一跳，用户会以为自己点错了地方。
  */
-.gp-tabrow:not(:has(.material-row)){position:absolute;top:24px;right:22px;z-index:2}
+.gp-tabrow:not(:has(.material-row)){position:absolute;top:19px;right:22px;z-index:2}
 /*
  * 素材靠左、右端这一簇靠右：素材是这次任务的料，先看见；这一簇是开关，收在一边。
  *
@@ -882,8 +887,9 @@ button:disabled{opacity:.4;cursor:not-allowed}
  * 把提示词框撑大。素图标，不给底也不给圆圈 —— 它旁边就是一颗自带模糊和投影的玻璃球，
  * 再摆一个有身子的圆过去，这个角就成了两颗珠子在并排。
  */
-.gp-grow{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;
-  color:var(--ink-2);cursor:pointer;transition:background .2s,color .2s}
+/* 往右探进面板内边距一截：图标本身贴着面板右缘那条线，不是缩在内边距里头 */
+.gp-grow{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;margin-right:-12px;
+  color:var(--ink-0);cursor:pointer;transition:background .2s,color .2s}
 .gp-grow:hover{background:var(--fill-2);color:var(--ink-0)}
 /* 撑开着的时候它一直亮着：那是个开着的开关，不是一次按完就完的动作 */
 .gp-grow.on{color:var(--ink-0);background:var(--fill)}
@@ -914,6 +920,16 @@ button:disabled{opacity:.4;cursor:not-allowed}
   -webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .28s}
 .material-wrap:hover .material-tile::after,.material-wrap:focus-within .material-tile::after,
 .material-tile.lit::after{opacity:1}
+/*
+ * 悬浮时右上角的小叉：移除这个素材（剪掉连进来的那条线）。探出方块的右上角，跟着方块一起上浮那 3px。
+ * 方块上方就是悬浮大图 —— 大图那边多让 10px（.material-pop），叉头不会顶到它底边。
+ */
+.material-del{position:absolute;top:-7px;right:-7px;z-index:2;width:16px;height:16px;border-radius:50%;
+  display:grid;place-items:center;background:#3a3e3e;color:var(--ink-0);cursor:pointer;
+  box-shadow:0 0 0 1.5px #161818,0 2px 6px rgba(0,0,0,.5);
+  opacity:0;pointer-events:none;transition:opacity .18s,background .18s,transform .28s var(--ease-soft)}
+.material-wrap:hover .material-del,.material-del:focus-visible{opacity:1;pointer-events:auto;transform:translateY(-3px)}
+.material-del:hover{background:#565b5b}
 .material-empty{width:100%;height:100%;border-radius:var(--r-tile);border:1px dashed var(--line-dash);
   background:rgba(255,255,255,.02);display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:2px;padding:0 3px;text-align:center;font-size:10.5px;line-height:1.25;color:var(--ink-3);
@@ -980,6 +996,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .overlay.shot-pop{padding:0;background:none;border:none;border-radius:0;box-shadow:none;overflow:visible;
   transform-origin:50% 100%;animation:gp-shot .22s cubic-bezier(.2,.8,.25,1) both}
 @keyframes gp-shot{from{opacity:0;transform:translateY(6px) scale(.88)}to{opacity:1;transform:none}}
+/* 素材方块的悬浮大图再往上让 10px：方块右上角探着一枚删除小叉，得给它留出地方 */
+.overlay.material-pop{margin-top:-10px}
 .shot-pop .material-card-shot,.shot-pop .mark-pop-shot{box-shadow:0 20px 50px rgba(0,0,0,.78)}
 /* 灰掉的 Tab 悬浮说明 */
 .tab-tip{max-width:250px;padding:9px 12px;font-size:12.5px;line-height:1.55;
@@ -1885,21 +1903,25 @@ button:disabled{opacity:.4;cursor:not-allowed}
  * 原先还留着一份 --ptools（工具行 38px）—— 标记和方向开关搬到节点上之后，
  * 那一行谁都不再渲染了，这 38px 就成了每个模式头上一条空带子。已经去掉。
  */
-.prompt-editor{--pgap:20px;--pline:28px;--prow:calc(var(--tile) + 11px);
-  margin-top:var(--pgap);display:flex;flex-direction:column;min-height:calc(var(--pline)*3 + var(--prow))}
+/*
+ * --plines：框里常驻几行。原先 3 行，顶上摆着参考图的时候一句稍长的话就得滚 ——
+ * 提到 5 行，素材行之下也能一眼读完一段像样的提示词；素材行和框之间的气口跟着从 20 收到 14。
+ */
+.prompt-editor{--pgap:14px;--pline:28px;--plines:5;--prow:0px;
+  margin-top:var(--pgap);display:flex;flex-direction:column;height:calc(var(--pline)*var(--plines) + var(--prow));
+  transition:height .28s var(--ease-soft)}
 /*
  * 文生视频这一档：球浮起来之后这一句自己顶到面板最上面，往下让一截，和那颗球排在同一条线上 ——
- * 这一簇钉在 top:24px、高 48px（药丸 40px 在里头居中），中线落在 48px；
- * 面板 13px 的内边距之外再让 21px，28px 行高的一半正好压上去。
+ * 这一簇钉在 top:19px、高 48px（药丸 40px 在里头居中），中线落在 43px；
+ * 面板 8px 的内边距之外再让 21px，28px 行高的一半正好压上去。
  * 原先只让 6px，第一行的字比那颗球高出一截，两样东西离得又近，读起来像各自为政。
- * 右边那 76px 是给球留的巷子，整块可编辑区都让着它 ——
- * 球钉在素材行那一档的高度上（见 .gp-tabrow），压着的是第一、二行的行末，不是只有第一行。
+ * 右上角那一簇压着的是第一、二行的行末，只有这两行让开它（见 .prompt-float）。
  *
  * 高度仍然钉在「有素材行」那一档上 —— 少掉的素材行、少掉的气口，连同自己让出去的那 21px，
  * 一起加回可编辑区：切模式时面板上下沿一动不动，那块地方也不是空带子，点下去就是打字。
  */
-.gp-tabrow:not(:has(.material-row)) + .prompt-editor{margin-top:21px;padding-right:172px;
-  min-height:calc(var(--mrow) + var(--pgap) - 21px + var(--pline)*3 + var(--prow))}
+.gp-tabrow:not(:has(.material-row)) + .prompt-editor{margin-top:21px;
+  height:calc(var(--mrow) + var(--pgap) - 21px + var(--pline)*var(--plines) + var(--prow))}
 /*
  * 光标压在这句话上就得是「能改」的样子。可编辑区不是 input/textarea，浏览器不会替它挑光标，
  * 而面板整体写着 cursor:default —— 不明写这一条，箭头会一路继承进来，字看着就像不能动。
@@ -1910,14 +1932,17 @@ button:disabled{opacity:.4;cursor:not-allowed}
  * 框起来会多出一个「输入控件」的身份，而这里从来不是一个输入框，是这次任务的那句话本身。
  * 「正在写」这件事交给光标说（caret-color 是青的，那一档留给它），不靠一圈描边点亮。
  */
-.prompt-field{position:relative;cursor:text;flex:1;display:flex}
+/*
+ * 滚动挂在这一层而不是可编辑区上：可编辑区要是自己滚，它就成了一个独立的排版块，
+ * 旁边那块让位（.prompt-float）只能把它整块挤窄，没法只让开头两行绕过去。
+ */
+.prompt-field{position:relative;cursor:text;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
 /*
  * 整句就是一块可编辑区：开头那几个字和用户自己打的字同色同字号、同样能删能改；
  * 标签作为行内原子混在字里，靠 vertical-align 压到文字中线上 ——
  * 行高留得比标签高一点，一行里有没有标签，行距都一样。
  */
-.prompt-input{display:block;width:100%;flex:1;min-height:calc(var(--pline)*3);max-height:260px;overflow-y:auto;
-  transition:min-height .28s var(--ease-soft),max-height .28s var(--ease-soft);
+.prompt-input{display:block;min-height:100%;
   outline:none;font-size:17px;line-height:var(--pline);color:var(--ink);caret-color:var(--teal);
   white-space:pre-wrap;word-break:break-word;cursor:text}
 /*
@@ -1927,7 +1952,22 @@ button:disabled{opacity:.4;cursor:not-allowed}
  * 「撑大了」这件事得一眼看得出来，否则用户会以为这枚键没反应。
  * 撑的只是这块可编辑区，面板其余部分一概不动；面板自己有 max-height 和滚动，撑过头也不会顶出屏幕。
  */
-.prompt-editor.big .prompt-input{min-height:min(44vh,400px);max-height:min(44vh,400px)}
+.prompt-editor.big,.gp-tabrow:not(:has(.material-row)) + .prompt-editor.big{height:min(44vh,400px)}
+/*
+ * 框的高度是钉死的，字多了不往下撑 —— 面板一长一缩，底栏和生成键就跟着上下跳。
+ * 多出来的字在框里滚；滚动条平时藏着，手放上来才露一条细的，告诉人「下面还有」。
+ */
+.prompt-field:hover{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+.prompt-float{display:none}
+/*
+ * 右上角浮着一簇按钮的时候，只有和它同高的头两行让开，往下的字铺满整宽。
+ * 原先是整块可编辑区右边空出 172px —— 一段长提示词从头到尾挤在左边一条窄栏里，
+ * 右边大半截一直空着，就为了让开顶上那一小簇。
+ * 两行而不是一行：那簇按钮（药丸 40px、撑大键 30px）的下沿刚好擦着第二行的字顶。
+ */
+.gp-tabrow:not(:has(.material-row)) + .prompt-editor .prompt-float{display:block;float:right;width:172px;height:calc(var(--pline)*2)}
+/* 图片面板没有模式球，那一簇只剩一枚撑大键 */
+.gp-tabrow-img:not(:has(.material-row)) + .prompt-editor .prompt-float{width:44px}
 /* 标签是整枚原子，不是可改的字：I 形光标会骗人说这里能插字 */
 .prompt-input .mark-chip{cursor:default}
 /*
@@ -2038,10 +2078,21 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .gp-mdl{display:flex;align-items:center;gap:7px;height:34px;padding:0 10px 0 7px;margin-right:10px;
   border-radius:var(--r-pill);background:transparent;color:var(--ink);white-space:nowrap;
   cursor:pointer;transition:background .2s}
-.gp-mdl-name{font-size:14px;font-weight:500}
+.gp-mdl-name{font-size:16px;font-weight:500}
 .gp-mdl:hover{background:var(--fill)}
 .gp-mdl.on{background:var(--fill-2)}
-.img-model-button{max-width:260px}
+.img-model-button{max-width:260px;margin-right:6px}
+/*
+ * 图片底栏比视频的多一格「摄像机」，型号名又是最长的那个（Phan nano Image 3 Pro）——
+ * 面板收到 720 之后整排只差几像素就会把价格和生成键挤到第二行。
+ * 收的是两处本来就偏松的空：型号和参数之间 10→6，参数和「摄像机」之间 12→4（那一格自带内边距，读起来仍是断开的）。
+ * 光收空还不保险（字体、星钻位数一变又差几像素），所以这一栏干脆不许换行：
+ * 真挤不下时让左边那串收一收 —— 型号名本来就带省略号（.img-model-button），先让它省掉几个字，
+ * 价格和生成键始终在同一行的右端。
+ */
+.gp-bot:has(.img-model-button){flex-wrap:nowrap}
+.gp-bot:has(.img-model-button) .gp-botL{gap:4px;flex-wrap:nowrap;flex:0 1 auto}
+.gp-bot:has(.img-model-button) .img-model-button{min-width:0}
 .img-model-button .gp-mdl-name{overflow:hidden;text-overflow:ellipsis}
 .img-model-button>svg{flex:none}
 /* 专注态锁死型号：点不开，也就不该在鼠标底下亮起来 —— 一个点不动的东西亮起来，是在撒谎 */
@@ -2052,10 +2103,10 @@ button:disabled{opacity:.4;cursor:not-allowed}
  * 两样凑起来就不必再写「清晰度」三个字，一行里也就摆得下三格。
  */
 .gp-field{display:flex;align-items:center;gap:6px;height:34px;padding:0 9px 0 7px;
-  border-radius:10px;background:transparent;font-size:13px;color:var(--ink-1);
+  border-radius:10px;background:transparent;font-size:14px;color:var(--ink-1);
   white-space:nowrap;cursor:pointer;transition:background .2s,color .2s}
 .gp-field-ic{display:grid;place-items:center;width:16px;height:16px;flex:none;
-  color:var(--ink-2);transition:color .2s}
+  color:var(--ink-0);transition:color .2s}
 .gp-field:hover{background:var(--fill);color:var(--ink-0)}
 .gp-field:hover .gp-field-ic,.gp-field.on .gp-field-ic{color:var(--ink-0)}
 .gp-field.on{background:var(--fill-2);color:var(--ink-0)}
@@ -2064,7 +2115,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
   background:transparent;color:var(--ink-2)}
 .gp-field[aria-disabled=true]:hover .gp-field-ic{color:var(--ink-2)}
 /* 声音只有开和关两头，没有可列的取值：格子收成正方，里面只摆一枚会哑掉的喇叭 */
-.gp-field.ic{width:34px;padding:0;justify-content:center}
+.gp-field.ic{width:34px;padding:0;justify-content:center;color:var(--ink-0)}
 .gp-field.ic.off{color:var(--ink-3)}
 /*
  * 画幅那一枚：框本身就是那个比例，换比例时框跟着变形 ——
@@ -2074,8 +2125,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
   transition:width .2s var(--ease-soft),height .2s var(--ease-soft)}
 /* 锁死时形状还没定：实线框会读成「就是这个比例」，虚的才是「等原片说了算」 */
 .ratio-box[data-loose]{border-style:dashed}
-/* 模型名前的独立立方体：只留柔和银灰图案，不加背景、外环或描边容器。 */
-.model-glyph{flex:none;display:inline-grid;place-items:center;color:#b8c1c6}
+/* 模型名前的独立立方体：只留白色图案，不加背景、外环或描边容器。 */
+.model-glyph{flex:none;display:inline-grid;place-items:center;color:var(--ink-0)}
 /*
  * 身份胶囊：会员。免费档不挂 —— 一列里人人一枚牌子，等于一枚也没有。
  * 顶上补一道白：这一小块是有厚度的一枚牌，不是印在纸上的一块色。
@@ -2089,9 +2140,9 @@ button:disabled{opacity:.4;cursor:not-allowed}
  * 同一块板子上两种字段长得不一样，会被读成「这两处不是一回事」。
  */
 .gp-model,.gp-chip{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;
-  border-radius:10px;font-size:13px;color:var(--ink-1);white-space:nowrap;cursor:default}
+  border-radius:10px;font-size:14px;color:var(--ink-1);white-space:nowrap;cursor:default}
 .gp-model{padding-left:8px;border-radius:var(--r-pill);font-size:14px;font-weight:500;color:var(--ink)}
-.gp-model>svg,.gp-chip>svg{color:var(--ink-2)}
+.gp-model>svg,.gp-chip>svg{color:var(--ink-0)}
 .model-dot{width:7px;height:7px;border-radius:50%;background:var(--teal-deep);flex:none}
 .gp-sep{width:1px;height:18px;background:var(--line-2);flex:none}
 /*
@@ -2156,21 +2207,21 @@ button:disabled{opacity:.4;cursor:not-allowed}
  * 行高是定死的，小字占的那一格一直空在那儿：浮出来时只有字在动，底下十行一动不动 ——
  * 一行一撑高，整张抽屉（它是从底栏往上长的）会跟着往上蹿，鼠标底下的行就换了一个。
  */
-.mdl-drop{width:344px;padding:7px;border-radius:16px;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain}
-.img-model-drop{width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow-y:auto}
-.mdl-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;text-align:left;
-  padding:6px 12px;border-radius:12px;cursor:pointer;transition:background .18s,box-shadow .18s}
-/* 双行内容共 40px，上下各留 6px；小字展开时标题上移，整行高度保持不变。 */
+.mdl-drop{width:296px;padding:5px;border-radius:14px;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain}
+.img-model-drop{width:min(320px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow-y:auto}
+.mdl-row{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;text-align:left;
+  padding:2px 10px;border-radius:10px;cursor:pointer;transition:background .18s,box-shadow .18s}
+/* 双行内容共 38px（名字 20 + 间隔 2 + 小字 16），上下各留 2px；小字展开时标题上移 9px，整行高度保持不变。 */
 .mdl-row-main{position:relative;min-width:0;flex:1;transition:transform .22s var(--ease-soft)}
 .mdl-row-name{display:flex;align-items:center;gap:7px;font-size:13.5px;line-height:20px;font-weight:550;color:var(--ink)}
 /* 脱离文档流挂在名字底下：它出现与否不该改变任何一行的高度 */
-.mdl-row small{position:absolute;top:100%;left:0;right:0;margin-top:4px;
+.mdl-row small{position:absolute;top:100%;left:0;right:0;margin-top:2px;
   font-size:11.5px;line-height:16px;color:var(--ink-2);white-space:nowrap;overflow:hidden;
   text-overflow:ellipsis;pointer-events:none;opacity:0;transform:translateY(-3px);
   transition:opacity .16s,transform .22s var(--ease-soft)}
 .mdl-row:hover,.mdl-row:focus-visible{background:var(--fill-2)}
 .mdl-row:hover .mdl-row-main,.mdl-row:focus-visible .mdl-row-main,
-.mdl-row.on .mdl-row-main{transform:translateY(-10px)}
+.mdl-row.on .mdl-row-main{transform:translateY(-9px)}
 .mdl-row:hover small,.mdl-row:focus-visible small,.mdl-row.on small{opacity:1;transform:none}
 /*
  * 选中不着青底：这一列里着青的只有行末那枚勾。一行青底再加一枚青勾是把同一件事说两遍，
