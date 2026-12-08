@@ -2050,13 +2050,13 @@ button:disabled{opacity:.4;cursor:not-allowed}
  * 底色从 var(--surface) 换成 #121414：面板现在是渐变底，
  * 平色的 sticky 底栏压上去会在它自己的上沿留一道横向色阶 —— 那正是渐变下缘的颜色。
  */
-.gp-bot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:44px;font-size:13px;color:var(--ink);
+.gp-bot{display:flex;align-items:center;gap:12px;flex-wrap:nowrap;min-height:44px;font-size:13px;color:var(--ink);
   padding-top:14px;margin-top:14px;position:sticky;bottom:-18px;
   background:#121414;z-index:5;padding-bottom:4px}
 .gp-bot:before{content:'';position:absolute;top:0;left:0;right:0;height:1px;pointer-events:none;
   background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.15) 16%,
     rgba(255,255,255,.15) 84%,rgba(255,255,255,0))}
-.gp-botL{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+.gp-botL{display:flex;align-items:center;gap:12px;flex-wrap:nowrap;flex:0 1 auto;min-width:0}
 .gp-botR{display:flex;align-items:center;gap:14px;white-space:nowrap;flex:none;margin-left:auto}
 /*
  * 底栏这排是「字段」，模式 Tab 是「此刻在做哪件事」—— 两者必须一眼分得开。
@@ -2086,15 +2086,17 @@ button:disabled{opacity:.4;cursor:not-allowed}
  * 图片底栏比视频的多一格「摄像机」，型号名又是最长的那个（Phan nano Image 3 Pro）——
  * 面板收到 720 之后整排只差几像素就会把价格和生成键挤到第二行。
  * 收的是两处本来就偏松的空：型号和参数之间 10→6，参数和「摄像机」之间 12→4（那一格自带内边距，读起来仍是断开的）。
- * 光收空还不保险（字体、星钻位数一变又差几像素），所以这一栏干脆不许换行：
- * 真挤不下时让左边那串收一收 —— 型号名本来就带省略号（.img-model-button），先让它省掉几个字，
- * 价格和生成键始终在同一行的右端。
  */
-.gp-bot:has(.img-model-button){flex-wrap:nowrap}
-.gp-bot:has(.img-model-button) .gp-botL{gap:4px;flex-wrap:nowrap;flex:0 1 auto}
-.gp-bot:has(.img-model-button) .img-model-button{min-width:0}
-.img-model-button .gp-mdl-name{overflow:hidden;text-overflow:ellipsis}
-.img-model-button>svg{flex:none}
+.gp-bot:has(.img-model-button) .gp-botL{gap:4px}
+/*
+ * 底栏一律不换行（视频那排也一样）：切模式时这排会变长 —— 编辑 / 延长锁成 Seedance 2.5 多出一枚「推荐」，
+ * 时长、比例换成「随原片 · 12.3s」「随原片」，再赶上「Seedance 2.0 Fast」这类长型号名，
+ * 720 宽装不下就把价格和生成键挤到第二行。真挤不下时只让型号名省掉几个字，
+ * 参数格不收，价格和生成键始终在同一行的右端。
+ */
+.gp-mdl{min-width:0}
+.gp-mdl-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.gp-mdl>svg{flex:none}
 /* 专注态锁死型号：点不开，也就不该在鼠标底下亮起来 —— 一个点不动的东西亮起来，是在撒谎 */
 .gp-mdl[aria-disabled=true]{cursor:not-allowed}
 .gp-mdl[aria-disabled=true]:hover{background:transparent}
